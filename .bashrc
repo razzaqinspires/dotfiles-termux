@@ -113,3 +113,6 @@ export FZF_CTRL_T_OPTS="--preview 'bat --color=always --line-range :50 {} 2>/dev
 export FZF_ALT_C_OPTS="--preview 'eza --tree --level=1 --icons --color=always {}'"
 alias matrix='cosmostrix'
 export PATH="$HOME/.local/bin:$PATH"
+# test sync Fri Dec 11 11:11:25 WIB 2026
+trap "~/.local/bin/sync-dots >/dev/null 2>&1 &" EXIT
+# auto test Fri Dec 11 11:11:56 WIB 2026
