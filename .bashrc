@@ -120,7 +120,10 @@ trap "~/.local/bin/sync-dots >/dev/null 2>&1 &" EXIT
 
 # ── Zoxide (Smart CD) ──
 eval "$(zoxide init bash --cmd z)"
-alias cd='z' # Opsional: Mengganti 'cd' biasa agar lebih pintar
 
 # ── Btop Theme ──
 export BTOP_THEME="catppuccin_mocha"
+
+# ── Advanced TUI Tools ──
+alias fm='yazi'       # File Manager
+alias lg='lazygit'    # Git Visual UI

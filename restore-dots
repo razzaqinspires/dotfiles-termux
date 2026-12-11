@@ -1,0 +1,38 @@
+#!/data/data/com.termux/files/usr/bin/bash
+echo "🔄 Memulai pemulihan Dotfiles Termux..."
+
+# 1. Ambil update terbaru dari GitHub
+if [ ! -d "$HOME/dotfiles" ]; then
+    echo "📥 Folder dotfiles belum ada. Meng-clone dari GitHub..."
+    git clone git@github.com:razzaqinspires/dotfiles-termux.git "$HOME/dotfiles"
+else
+    cd "$HOME/dotfiles" && git pull origin main
+fi
+
+cd "$HOME/dotfiles" || exit 1
+
+# 2. Kembalikan file config
+echo "📂 Menyalin file konfigurasi..."
+mkdir -p ~/.config ~/.termux ~/.local/bin
+cp .bashrc ~/
+cp .config/starship.toml ~/.config/ 2>/dev/null
+cp .termux/colors.properties ~/.termux/ 2>/dev/null
+cp .termux_dashboard.sh ~/ 2>/dev/null
+cp .ripgreprc ~/ 2>/dev/null
+
+# 3. Install ulang paket-paket wajib
+echo "📦 Menginstal paket-paket (mungkin butuh waktu)..."
+pkg update -y
+pkg install root-repo tur-repo -y
+pkg install starship eza fzf zoxide btop fastfetch curl inotify-tools python -y
+# Bat & Ripgrep (coba via pkg, kalau gagal biarkan)
+pkg install bat ripgrep -y 2>/dev/null
+
+# 4. Kembalikan Font
+echo "🔤 Memasang font JetBrains Mono Nerd..."
+pkg install ttf-jetbrains-mono-nerd -y
+mkdir -p ~/.termux
+ln -sf $PREFIX/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf ~/.termux/font.ttf
+termux-reload-settings
+
+echo "✅ Restore selesai! Restart Termux untuk melihat hasilnya."
