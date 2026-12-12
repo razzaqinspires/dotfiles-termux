@@ -1,16 +1,24 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# NEXUS Autonomous Listener Daemon
-
 PID_FILE="$HOME/.cache/nexus-listen.pid"
-LOG_FILE="$HOME/.cache/nexus-listen.log"
 AUDIO="$HOME/.cache/nexus_listen.m4a"
 WAV="$HOME/.cache/nexus_listen.wav"
+
+# Jika dipanggil tanpa argumen, jalankan di background
+if [ $# -eq 0 ]; then
+    if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
+        echo "● NEXUS listener sudah berjalan (PID: $(cat "$PID_FILE"))"
+        exit 0
+    fi
+    nohup "$0" run >/dev/null 2>&1 &
+    echo "✓ NEXUS listener dinyalakan di background."
+    exit 0
+fi
 
 case "$1" in
     stop)
         if [ -f "$PID_FILE" ]; then
             kill "$(cat "$PID_FILE")" 2>/dev/null
-            pkill -f "nexus-listen" 2>/dev/null
+            pkill -f "nexus-listen run" 2>/dev/null
             rm -f "$PID_FILE" "$AUDIO" "$WAV"
             echo "✓ NEXUS listener dihentikan"
         else
@@ -26,60 +34,36 @@ case "$1" in
         fi
         exit 0
         ;;
-esac
-
-# Sudah jalan? Keluar diam-diam
-if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
-    exit 0
-fi
-
-# Cek dependensi
-command -v whisper-cli &>/dev/null && command -v termux-microphone-record &>/dev/null || exit 0
-
-echo $$ > "$PID_FILE"
-echo "[$(date)] Listener started (PID $$)" >> "$LOG_FILE"
-
-cleanup() {
-    rm -f "$PID_FILE" "$AUDIO" "$WAV"
-    echo "[$(date)] Listener stopped" >> "$LOG_FILE"
-    exit 0
-}
-trap cleanup TERM INT
-
-while true; do
-    rm -f "$AUDIO" "$WAV" 2>/dev/null
-    termux-microphone-record -f "$AUDIO" -l 5 >/dev/null 2>&1
-    sleep 6
-    
-    if [ -s "$AUDIO" ]; then
-        ffmpeg -y -i "$AUDIO" -ar 16000 -ac 1 -c:a pcm_s16le "$WAV" >/dev/null 2>&1
-        if [ -f "$WAV" ]; then
-            TEXT=$(termux-stt transcribe "$WAV" --lang id --model base --device cpu 2>/dev/null)
-            LOWER=$(echo "$TEXT" | tr '[:upper:]' '[:lower:]')
+    run)
+        # Mode daemon
+        command -v whisper-cli &>/dev/null || exit 1
+        echo $$ > "$PID_FILE"
+        trap 'rm -f "$PID_FILE" "$AUDIO" "$WAV"; exit 0' TERM INT
+        
+        while true; do
+            rm -f "$AUDIO" "$WAV" 2>/dev/null
+            termux-microphone-record -f "$AUDIO" -l 5 >/dev/null 2>&1
+            sleep 6
             
-            # Cek keyword: nexus / jarvis / halo nexus / hey nexus
-            if echo "$LOWER" | grep -qE "(nexus|jarvis)"; then
-                # Ekstrak query setelah keyword
-                QUERY=$(echo "$TEXT" | sed -E 's/.*[Nn]exus //I; s/.*[Jj]arvis //I; s/^[Hh]alo //; s/^[Hh]ai //; s/^[Hh]ey //')
-                [ -z "$QUERY" ] && QUERY="halo"
-                
-                # Minta balasan NEXUS (mode quiet)
-                REPLY=$(python3 ~/dotfiles/ai-agent/chat.py --quiet "$QUERY" 2>/dev/null | head -c 500)
-                
-                if [ -n "$REPLY" ]; then
-                    echo "[$(date)] Triggered by: $QUERY" >> "$LOG_FILE"
-                    termux-notification \
-                        --id nexus-reply \
-                        --title "🤖 NEXUS" \
-                        --content "$REPLY" \
-                        --priority high \
-                        --vibrate 200 2>/dev/null
-                    # Suara TTS
-                    termux-tts-speak -r 1.0 "$REPLY" 2>/dev/null
+            if [ -s "$AUDIO" ]; then
+                ffmpeg -y -i "$AUDIO" -ar 16000 -ac 1 -c:a pcm_s16le "$WAV" >/dev/null 2>&1
+                if [ -f "$WAV" ]; then
+                    TEXT=$(termux-stt transcribe "$WAV" --lang id --model base --device cpu 2>/dev/null)
+                    LOWER=$(echo "$TEXT" | tr '[:upper:]' '[:lower:]')
+                    
+                    if echo "$LOWER" | grep -qE "(nexus|jarvis)"; then
+                        QUERY=$(echo "$TEXT" | sed -E 's/.*[Nn]exus //I; s/.*[Jj]arvis //I; s/^[Hh]alo //; s/^[Hh]ai //; s/^[Hh]ey //')
+                        [ -z "$QUERY" ] && QUERY="halo"
+                        
+                        REPLY=$(python3 ~/dotfiles/ai-agent/chat.py --quiet "$QUERY" 2>/dev/null | head -c 500)
+                        if [ -n "$REPLY" ]; then
+                            termux-notification --id nexus-reply --title "🤖 NEXUS" --content "$REPLY" --priority high --vibrate 200 2>/dev/null
+                            termux-tts-speak -r 1.0 "$REPLY" 2>/dev/null
+                        fi
+                    fi
                 fi
             fi
-        fi
-    fi
-    
-    sleep 1
-done
+            sleep 1
+        done
+        ;;
+esac
