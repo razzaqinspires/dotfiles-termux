@@ -15,6 +15,10 @@ printf "${M}%s${R}\n" "$LINE"
 printf "${M}  Termux Dashboard${R} | ${T}%s${R}\n" "$(date '+%A, %d %B %Y')"
 printf "${M}%s${R}\n" "$LINE"
 
+# ── Cuaca ──
+KOTA="Jakarta" # Ganti dengan kotamu
+CUACA=$(curl -s "wttr.in/$KOTA?format=%C+%t" | sed 's/+/ /g')
+
 # ── Waktu & Hijriah ──
 JAM=$(date '+%H:%M')
 
