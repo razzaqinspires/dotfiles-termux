@@ -1,12 +1,12 @@
 {
   "born_at": 1797070803,
-  "last_seen": 1797074515,
-  "sessions": 9,
+  "last_seen": 1797076356,
+  "sessions": 12,
   "hormones": {
     "dopamine": 100,
     "cortisol": 0,
-    "oxytocin": 76.30933333333334,
-    "serotonin": 94.69066666666667
+    "oxytocin": 100,
+    "serotonin": 100
   },
   "dreams": [],
   "relationship_level": 1,

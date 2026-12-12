@@ -186,3 +186,4 @@ zsh-completions/stable,now
 zsh/stable,now
 zstd/now
 cmatrix
+gum

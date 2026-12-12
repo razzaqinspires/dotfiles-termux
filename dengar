@@ -1,0 +1,37 @@
+#!/data/data/com.termux/files/usr/bin/bash
+M="\033[1;38;2;203;166;247m"
+C="\033[1;38;2;137;180;250m"
+Y="\033[1;38;2;249;226;175m"
+R="\033[0m"
+
+echo -e "${M}╭─ NEXUS EARS ───────────────────────────────────╮${R}"
+echo -e "${M}│${R} ${C}🎙️  Mendengarkan...${R}"
+echo -e "${M}╰────────────────────────────────────────────────╯${R}"
+
+HASIL=$(termux-speech-to-text 2>/dev/null)
+
+if [ -z "$HASIL" ]; then
+    echo -e "${Y}[System] Tidak ada suara yang tertangkap.${R}"
+    exit 1
+fi
+
+echo -e "\n${M}👂 Terdengar:${R} ${C}\"$HASIL\"${R}\n"
+
+LOWER=$(echo "$HASIL" | tr '[:upper:]' '[:lower:]')
+
+# Deteksi "nexus" untuk chat
+if [[ "$LOWER" == *"nexus"* ]]; then
+    QUERY=$(echo "$HASIL" | sed -E 's/([Nn]exus|[Hh]alo [Nn]exus|[Hh]ello [Nn]exus) ?//g')
+    [ -z "$QUERY" ] && QUERY="halo"
+    python3 ~/dotfiles/ai-agent/chat.py "$QUERY"
+else
+    # Validasi via typo handler
+    FIRST_CMD=$(echo "$HASIL" | awk '{print $1}')
+    if command -v "$FIRST_CMD" &>/dev/null; then
+        echo -e "${M}⚙️  Mengeksekusi:${R} ${Y}$HASIL${R}\n"
+        eval "$HASIL"
+    else
+        # Perintah tidak dikenal → kirim ke typo_handler
+        python3 ~/dotfiles/ai-agent/typo_handler.py "$HASIL"
+    fi
+fi
