@@ -187,3 +187,7 @@ zsh/stable,now
 zstd/now
 cmatrix
 gum
+cmake
+clang
+make
+ffmpeg
