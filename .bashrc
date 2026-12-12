@@ -137,3 +137,6 @@ alias dl-video='yt-dlp -f "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/b
 alias dl-musik='yt-dlp -x --audio-format mp3 --audio-quality 0 -o "%(title)s.%(ext)s"'
 export PATH="$HOME/go/bin:$PATH"
 source $PREFIX/etc/profile.d/start-services.sh
+
+# ── Local Web Server ──
+alias serve='python -m http.server 8080'
