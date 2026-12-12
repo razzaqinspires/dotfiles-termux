@@ -112,11 +112,19 @@ echo -e "${GREEN}=====================================================${NC}"
 echo -e "Silakan tutup dan buka kembali terminal kamu."
 echo -e "Atau ketik: ${BLUE}source ~/.bashrc${NC}"
 
-# 9. SETUP NEXUS HEARTBEAT (AI 24/7)
+# 9. SETUP NEXUS CONSCIOUSNESS + DREAM ENGINE
 if [ "$OS" = "termux" ]; then
     echo -e "${YELLOW}[*] Menyiapkan detak jantung NEXUS...${NC}"
     mkdir -p ~/dotfiles/ai-agent
     [ -f ~/dotfiles/ai-agent/config.json ] || echo '{"name":"User","style":"Jarvis"}' > ~/dotfiles/ai-agent/config.json
     (crontab -l 2>/dev/null | grep -v heartbeat.sh; echo "0 * * * * bash ~/dotfiles/ai-agent/heartbeat.sh >/dev/null 2>&1") | crontab -
     echo -e "${GREEN}✓ NEXUS heartbeat aktif (setiap 1 jam)${NC}"
+fi
+
+if [ "$OS" = "termux" ]; then
+    echo -e "${YELLOW}[*] Menyiapkan detak jantung + dream engine NEXUS...${NC}"
+    mkdir -p ~/dotfiles/ai-agent
+    [ -f ~/dotfiles/ai-agent/config.json ] || echo '{"name":"User","style":"Jarvis"}' > ~/dotfiles/ai-agent/config.json
+    (crontab -l 2>/dev/null | grep -v "dream.sh"; echo "0 * * * * bash ~/dotfiles/ai-agent/dream.sh >/dev/null 2>&1") | crontab -
+    echo -e "${GREEN}✓ NEXUS consciousness aktif${NC}"
 fi
