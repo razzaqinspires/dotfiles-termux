@@ -1,32 +1,22 @@
 #!/data/data/com.termux/files/usr/bin/bash
 echo "🎨 Pilih Tema Tampilan Termux:"
-echo "1) Tokyo Night (Biru Gelap Elegan)"
-echo "2) Nord (Abu-abu Dingin)"
-echo "3) AMOLED Black (Hitam Pekat, Hemat Baterai)"
-echo "4) Catppuccin Mocha (Bawaan)"
-read -p "Masukkan angka (1-4): " choice
+echo "1) Tokyo Night"
+echo "2) Dracula"
+echo "3) Nord"
+echo "4) Gruvbox Dark"
+echo "5) AMOLED Black"
+echo "6) Catppuccin Mocha (Bawaan)"
+read -p "Masukkan angka (1-6): " choice
 
 case $choice in
-    1) # Tokyo Night
-        BG="#1a1b26"; FG="#c0caf5"
-        ;;
-    2) # Nord
-        BG="#2e3440"; FG="#d8dee9"
-        ;;
-    3) # AMOLED
-        BG="#000000"; FG="#e0e0e0"
-        ;;
-    4) # Catppuccin Mocha
-        BG="#1e1e2e"; FG="#cdd6f4"
-        ;;
+    1) cp ~/.termux/themes/tokyo-night.properties ~/.termux/colors.properties ;;
+    2) cp ~/.termux/themes/dracula.properties ~/.termux/colors.properties ;;
+    3) cp ~/.termux/themes/nord.properties ~/.termux/colors.properties ;;
+    4) cp ~/.termux/themes/gruvbox.properties ~/.termux/colors.properties ;;
+    5) cp ~/.termux/themes/amoled.properties ~/.termux/colors.properties ;;
+    6) rm ~/.termux/colors.properties ;; # Hapus file untuk kembali ke default Mocha
     *) echo "Pilihan tidak valid."; exit 1 ;;
 esac
-
-# Tulis ke config Termux
-cat > ~/.termux/colors.properties << EOL
-background=$BG
-foreground=$FG
-EOL
 
 termux-reload-settings
 echo "✅ Tema berhasil diganti! (Jika belum berubah, tutup buka Termux)"
