@@ -185,3 +185,4 @@ zoxide/stable,now
 zsh-completions/stable,now
 zsh/stable,now
 zstd/now
+cmatrix

@@ -144,42 +144,31 @@ alias serve='python -m http.server 8080'
 # ══════════════════════════════════════════
 # ── Auto-Track Packages (DevOps Magic) ──
 # ══════════════════════════════════════════
+# ══════════════════════════════════════════
+# ── Smart Gatekeeper (Context-Aware Tracker) ──
+# ══════════════════════════════════════════
 pkg() {
-    # Jalankan perintah pkg asli
     command pkg "$@"
     local status=$?
     
-    # Jika sukses dan perintahnya adalah 'install'
-    if [ $status -eq 0 ] && [ "$1" = "install" ]; then
-        shift # Buang kata 'install'
+    # Cek jika sukses, perintahnya 'install', dan sesi ini interaktif
+    if [ $status -eq 0 ] && [ "$1" = "install" ] && [[ $- == *i* ]]; then
+        shift
         for p in "$@"; do
-            # Abaikan flag seperti -y, --upgrade, dll
+            # Abaikan flag -y, -f, dll
             if [[ ! "$p" =~ ^- ]]; then
                 local list_file="$HOME/dotfiles/packages-termux.txt"
                 if [ -f "$list_file" ]; then
+                    # Jika belum ada di daftar
                     if ! grep -qx "$p" "$list_file"; then
-                        echo "$p" >> "$list_file"
-                        echo -e "\e[32m[Auto-Track] Berhasil menambahkan '$p' ke packages-termux.txt\e[0m"
-                    fi
-                fi
-            fi
-        done
-    fi
-}
-
-# Lakukan hal yang sama untuk apt (Linux/Ubuntu)
-apt() {
-    sudo command apt "$@"
-    local status=$?
-    if [ $status -eq 0 ] && [ "$1" = "install" ]; then
-        shift
-        for p in "$@"; do
-            if [[ ! "$p" =~ ^- ]]; then
-                local list_file="$HOME/dotfiles/packages-linux.txt"
-                if [ -f "$list_file" ]; then
-                    if ! grep -qx "$p" "$list_file"; then
-                        echo "$p" >> "$list_file"
-                        echo -e "\e[32m[Auto-Track] Berhasil menambahkan '$p' ke packages-linux.txt\e[0m"
+                        echo -e "\n\e[36m[Gatekeeper] Paket '$p' terinstal.\e[0m"
+                        read -p "Apakah ini bagian dari setup Terminal Utama? (y/N): " confirm
+                        if [[ "$confirm" =~ ^[Yy]$ ]]; then
+                            echo "$p" >> "$list_file"
+                            echo -e "\e[32m✓ '$p' ditambahkan ke packages-termux.txt (Core)\e[0m"
+                        else
+                            echo -e "\e[33m✗ '$p' diabaikan (Dianggap paket proyek/prototipe)\e[0m"
+                        fi
                     fi
                 fi
             fi
