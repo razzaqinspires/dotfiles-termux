@@ -15,6 +15,12 @@ printf "${M}%s${R}\n" "$LINE"
 printf "${M}  Termux Dashboard${R} | ${T}%s${R}\n" "$(date '+%A, %d %B %Y')"
 printf "${M}%s${R}\n" "$LINE"
 
+# ── AI Greeting ──
+python3 ~/dotfiles/ai-agent/agent.py
+
+# ── Header ──
+draw_line
+
 # ── Cuaca ──
 KOTA="Jakarta" # Ganti dengan kotamu
 CUACA=$(curl -s "wttr.in/$KOTA?format=%C+%t" | sed 's/+/ /g')

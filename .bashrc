@@ -175,3 +175,4 @@ pkg() {
         done
     fi
 }
+alias ai-config='nano ~/dotfiles/ai-agent/config.json'
