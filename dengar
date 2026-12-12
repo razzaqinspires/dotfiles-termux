@@ -11,9 +11,9 @@ echo -e "${M}╰─────────────────────�
 
 HASIL=""
 
-# Prioritas 1: termux-stt (Whisper, Bahasa Indonesia) — gunakan --lang
+# Prioritas 1: termux-stt (Whisper, Bahasa Indonesia) — paksa CPU
 if command -v termux-stt &>/dev/null; then
-    HASIL=$(termux-stt transcribe mic --lang id --model base 2>/dev/null)
+    HASIL=$(termux-stt transcribe mic --lang id --model base --device cpu 2>/dev/null)
 fi
 
 # Prioritas 2: termux-speech-to-text (ikut bahasa sistem)
