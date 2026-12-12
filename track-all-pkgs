@@ -1,0 +1,24 @@
+#!/data/data/com.termux/files/usr/bin/bash
+LIST_FILE="$HOME/dotfiles/packages-termux.txt"
+
+if [ ! -f "$LIST_FILE" ]; then
+    echo "File packages-termux.txt tidak ditemukan!"
+    exit 1
+fi
+
+echo "🔍 Memindai paket yang terinstal..."
+# Mengambil paket yang diinstal manual oleh user (bukan dependensi sistem)
+INSTALLED=$(pkg list-installed 2>/dev/null | awk '{print $1}')
+
+ADDED=0
+for pkg in $INSTALLED; do
+    # Abaikan paket sistem bawaan
+    if [[ "$pkg" != *"lib"* ]] && [[ "$pkg" != "termux"* ]] && [[ "$pkg" != "bash" ]]; then
+        if ! grep -qx "$pkg" "$LIST_FILE"; then
+            echo "$pkg" >> "$LIST_FILE"
+            ADDED=$((ADDED+1))
+        fi
+    fi
+done
+
+echo "✅ Selesai! Menambahkan $ADDED paket baru ke daftar."

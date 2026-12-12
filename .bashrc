@@ -140,3 +140,49 @@ source $PREFIX/etc/profile.d/start-services.sh
 
 # ── Local Web Server ──
 alias serve='python -m http.server 8080'
+
+# ══════════════════════════════════════════
+# ── Auto-Track Packages (DevOps Magic) ──
+# ══════════════════════════════════════════
+pkg() {
+    # Jalankan perintah pkg asli
+    command pkg "$@"
+    local status=$?
+    
+    # Jika sukses dan perintahnya adalah 'install'
+    if [ $status -eq 0 ] && [ "$1" = "install" ]; then
+        shift # Buang kata 'install'
+        for p in "$@"; do
+            # Abaikan flag seperti -y, --upgrade, dll
+            if [[ ! "$p" =~ ^- ]]; then
+                local list_file="$HOME/dotfiles/packages-termux.txt"
+                if [ -f "$list_file" ]; then
+                    if ! grep -qx "$p" "$list_file"; then
+                        echo "$p" >> "$list_file"
+                        echo -e "\e[32m[Auto-Track] Berhasil menambahkan '$p' ke packages-termux.txt\e[0m"
+                    fi
+                fi
+            fi
+        done
+    fi
+}
+
+# Lakukan hal yang sama untuk apt (Linux/Ubuntu)
+apt() {
+    sudo command apt "$@"
+    local status=$?
+    if [ $status -eq 0 ] && [ "$1" = "install" ]; then
+        shift
+        for p in "$@"; do
+            if [[ ! "$p" =~ ^- ]]; then
+                local list_file="$HOME/dotfiles/packages-linux.txt"
+                if [ -f "$list_file" ]; then
+                    if ! grep -qx "$p" "$list_file"; then
+                        echo "$p" >> "$list_file"
+                        echo -e "\e[32m[Auto-Track] Berhasil menambahkan '$p' ke packages-linux.txt\e[0m"
+                    fi
+                fi
+            fi
+        done
+    fi
+}
