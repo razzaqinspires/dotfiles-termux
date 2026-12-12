@@ -1,0 +1,16 @@
+#!/data/data/com.termux/files/usr/bin/bash
+echo "🔋 Menarik data dari perangkat Android..."
+BAT=$(termux-battery-status | jq -r '.percentage, .temperature')
+PCT=$(echo "$BAT" | head -n1)
+TEMP=$(echo "$BAT" | tail -n1)
+
+echo "────────────────────────────────────"
+echo " 🔋 Baterai : $PCT%"
+echo " 🌡️ Suhu     : ${TEMP}°C"
+echo "────────────────────────────────────"
+
+# Kirim notifikasi ke layar HP
+termux-notification --title "Termux Monitor" \
+  --content "Baterai: $PCT% | Suhu: ${TEMP}°C" \
+  --priority high
+termux-vibrate -d 200
