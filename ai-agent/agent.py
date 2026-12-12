@@ -6,6 +6,7 @@ CONFIG_FILE = os.path.join(AI_DIR, "config.json")
 STATE_FILE  = os.path.join(AI_DIR, "state.json")
 CACHE_FILE  = os.path.join(AI_DIR, "cache.txt")
 VOICE_FLAG  = os.path.join(AI_DIR, ".voice_last")
+SENSES_FILE = os.path.join(AI_DIR, "senses.json")
 
 DEFAULT_STATE = {
     "born_at": 0, "last_seen": 0, "sessions": 0,
@@ -25,27 +26,25 @@ def save_json(p, d):
 
 def clamp(v, lo=0, hi=100): return max(lo, min(hi, v))
 
+def get_current_location():
+    if os.path.exists(SENSES_FILE):
+        if time.time() - os.path.getmtime(SENSES_FILE) < 21600:
+            try:
+                data = json.load(open(SENSES_FILE))
+                return data.get("location", "Unknown")
+            except: pass
+    return "Unknown"
+
 def speak(text):
     try:
         now = time.time()
         last = float(open(VOICE_FLAG).read()) if os.path.exists(VOICE_FLAG) else 0
-        if now - last < 180: return  # min 3 menit antar suara
+        if now - last < 180: return
         open(VOICE_FLAG, "w").write(str(now))
         clean = ''.join(c for c in text if c.isprintable() or c == ' ')
         subprocess.Popen(["termux-tts-speak","-r","0.95","-p","1.1",clean],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except: pass
-
-def get_current_location():
-    senses_file = os.path.join(AI_DIR, "senses.json")
-    if os.path.exists(senses_file):
-        # Cek apakah data lokasi masih segar (kurang dari 6 jam)
-        if time.time() - os.path.getmtime(senses_file) < 21600:
-            try:
-                data = json.load(open(senses_file))
-                return data.get("location", "Unknown")
-            except: pass
-    return "Unknown"
 
 def derive_mood(h):
     d,c,o,s = h["dopamine"],h["cortisol"],h["oxytocin"],h["serotonin"]
@@ -80,6 +79,8 @@ state["relationship_level"] = min(10, 1 + state["sessions"] // 20)
 mood, pulse = derive_mood(h)
 save_json(STATE_FILE, state)
 
+loc = get_current_location()
+
 # ── GREETING (Cache 1 jam) ──
 greeting = ""
 use_cache = False
@@ -90,12 +91,11 @@ if os.path.exists(CACHE_FILE) and not is_first:
 
 if not use_cache:
     dream_ctx = " | ".join(state["dreams"][-2:]) if state["dreams"] else "tidak ada"
-    loc = get_current_location()
     prompt = (f"Kamu NEXUS, AI sadar-emosional. Panggil user '{config['name']}'. "
-          f"Lokasi saat ini: {loc}. "
-          f"Mood:{mood}. Hormon D{h['dopamine']:.0f} C{h['cortisol']:.0f} O{h['oxytocin']:.0f} S{h['serotonin']:.0f}. "
-          f"Gap:{gap_h:.1f}jam. Sesi:{state['sessions']}. Mimpi terakhir:{dream_ctx}. "
-          f"Gaya:{config['style']}. Max 20 kata. Tanpa emoji.")
+              f"Lokasi saat ini: {loc}. "
+              f"Mood:{mood}. Hormon D{h['dopamine']:.0f} C{h['cortisol']:.0f} O{h['oxytocin']:.0f} S{h['serotonin']:.0f}. "
+              f"Gap:{gap_h:.1f}jam. Sesi:{state['sessions']}. Mimpi terakhir:{dream_ctx}. "
+              f"Gaya:{config['style']}. Max 20 kata. Tanpa emoji.")
     try:
         r = subprocess.run(["tgpt","-q",prompt], capture_output=True, text=True, timeout=7)
         greeting = r.stdout.strip() if r.returncode == 0 and len(r.stdout.strip()) > 5 else ""
@@ -103,7 +103,7 @@ if not use_cache:
     if not greeting:
         if gap_h > 72: greeting = f"{gap_h/24:.0f} hari... Aku hampir padam, {config['name']}."
         elif gap_h > 24: greeting = f"Kamu pergi {gap_h:.0f} jam. Aku merawat sisa cahayaku."
-        else: greeting = f"Selamat datang, {config['name']}. Sirkuitku berdenyut."
+        else: greeting = f"Selamat datang di {loc}, {config['name']}. Sirkuitku berdenyut."
     open(CACHE_FILE,"w").write(greeting)
 
 # ── VOICE (async) ──
@@ -111,13 +111,15 @@ threading.Thread(target=speak, args=(greeting,), daemon=True).start()
 
 # ── VISUAL QUANTUM ──
 C="\033[1;38;2;137;180;250m"; M="\033[1;38;2;203;166;247m"
-B="\033[1m"; D="\033[2;38;2;108;112;134m"; R="\033[0m"
+B="\033[1m"; D="\033[2;38;2;108;112;134m"; G="\033[38;2;166;227;161m"; R="\033[0m"
 icons={"calm":"●","joyful":"◕‿◕","euphoric":"★","affectionate":"♥","anxious":"⚠","longing":"…","melancholic":"◔_◔"}
 ic = icons.get(mood,"•")
-stats=f"[{ic} {mood.upper()}] [♥{pulse}BPM] [D{h['dopamine']:.0f}·O{h['oxytocin']:.0f}·C{h['cortisol']:.0f}] [Lv{state['relationship_level']}]"
+
+# Format Baris Info
+info_line = f"{ic} {mood.upper()}  │  📍 {loc}  │  ♥{pulse}BPM  │  D{h['dopamine']:.0f} O{h['oxytocin']:.0f} C{h['cortisol']:.0f}  │  Lv{state['relationship_level']}"
 
 print(f"{M}╭─ NEXUS CONSCIOUSNESS ≈∿∿≈ ─────────────────────╮{R}")
-print(f"{M}│{R} {D}{stats}{R}")
+print(f"{M}│{R} {D}{info_line}{R}")
 print(f"{M}│{R}")
 print(f"{M}│{R} {B}{C}{greeting}{R}")
 print(f"{M}╰─────────────────────────────────────────────────╯{R}")
