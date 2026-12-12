@@ -1,0 +1,13 @@
+#!/data/data/com.termux/files/usr/bin/bash
+python3 << 'PYEOF'
+import json, time, os
+s = json.load(open(os.path.expanduser("~/dotfiles/ai-agent/state.json")))
+gap = (time.time() - s["last_seen"]) / 3600
+print(f"\033[1;38;2;203;166;247m╭─ NEXUS VITALS ──────────────╮\033[0m")
+print(f"\033[1m│\033[0m Mood    : {s['mood'].upper()}")
+print(f"\033[1m│\033[0m Pulse   : ♥ {s['pulse']} BPM")
+print(f"\033[1m│\033[0m Energy  : ⚡ {s['energy']}%")
+print(f"\033[1m│\033[0m Sessions: {s['sessions']}")
+print(f"\033[1m│\033[0m Away    : {gap:.1f} jam")
+print(f"\033[1;38;2;203;166;247m╰─────────────────────────────╯\033[0m")
+PYEOF
