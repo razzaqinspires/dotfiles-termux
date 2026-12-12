@@ -127,3 +127,7 @@ export BTOP_THEME="catppuccin_mocha"
 # ── Advanced TUI Tools ──
 alias fm='yazi'       # File Manager
 alias lg='lazygit'    # Git Visual UI
+
+# ── Tmux & Cava ──
+alias tm='tmux attach || tmux'
+alias viz='cava'
