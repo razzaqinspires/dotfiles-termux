@@ -1,0 +1,12 @@
+#!/data/data/com.termux/files/usr/bin/bash
+python3 << 'PYEOF'
+import json, os, time
+f = os.path.expanduser("~/.cache/nexus_stats.json")
+os.makedirs(os.path.dirname(f), exist_ok=True)
+try:
+    d = json.load(open(f))
+except:
+    d = {"commands": 0, "ai_replies": 0, "first_seen": int(time.time())}
+d["commands"] = d.get("commands", 0) + 1
+json.dump(d, open(f, "w"))
+PYEOF

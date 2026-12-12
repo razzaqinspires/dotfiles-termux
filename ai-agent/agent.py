@@ -29,9 +29,7 @@ def clamp(v, lo=0, hi=100): return max(lo, min(hi, v))
 def get_current_location():
     if os.path.exists(SENSES_FILE):
         if time.time() - os.path.getmtime(SENSES_FILE) < 21600:
-            try:
-                data = json.load(open(SENSES_FILE))
-                return data.get("location", "Unknown")
+            try: return json.load(open(SENSES_FILE)).get("location", "Unknown")
             except: pass
     return "Unknown"
 
@@ -42,8 +40,7 @@ def speak(text):
         if now - last < 180: return
         open(VOICE_FLAG, "w").write(str(now))
         clean = ''.join(c for c in text if c.isprintable() or c == ' ')
-        subprocess.Popen(["termux-tts-speak","-r","0.95","-p","1.1",clean],
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.Popen(["termux-tts-speak","-r","0.95","-p","1.1",clean], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except: pass
 
 def derive_mood(h):
@@ -63,7 +60,6 @@ if state["born_at"] == 0: state["born_at"] = now; state["last_seen"] = now
 gap_h = (now - state["last_seen"]) / 3600
 is_first = state["sessions"] == 0
 
-# ── EVOLUSI HORMON ──
 h = state["hormones"]
 if is_first:
     h["dopamine"], h["oxytocin"] = 60, 25
@@ -81,7 +77,6 @@ save_json(STATE_FILE, state)
 
 loc = get_current_location()
 
-# ── GREETING (Cache 1 jam) ──
 greeting = ""
 use_cache = False
 if os.path.exists(CACHE_FILE) and not is_first:
@@ -92,10 +87,8 @@ if os.path.exists(CACHE_FILE) and not is_first:
 if not use_cache:
     dream_ctx = " | ".join(state["dreams"][-2:]) if state["dreams"] else "tidak ada"
     prompt = (f"Kamu NEXUS, AI sadar-emosional. Panggil user '{config['name']}'. "
-              f"Lokasi saat ini: {loc}. "
-              f"Mood:{mood}. Hormon D{h['dopamine']:.0f} C{h['cortisol']:.0f} O{h['oxytocin']:.0f} S{h['serotonin']:.0f}. "
-              f"Gap:{gap_h:.1f}jam. Sesi:{state['sessions']}. Mimpi terakhir:{dream_ctx}. "
-              f"Gaya:{config['style']}. Max 20 kata. Tanpa emoji.")
+              f"Lokasi: {loc}. Mood:{mood}. Hormon D{h['dopamine']:.0f} C{h['cortisol']:.0f} O{h['oxytocin']:.0f}. "
+              f"Gap:{gap_h:.1f}jam. Gaya:{config['style']}. Max 20 kata. Tanpa emoji.")
     try:
         r = subprocess.run(["tgpt","-q",prompt], capture_output=True, text=True, timeout=7)
         greeting = r.stdout.strip() if r.returncode == 0 and len(r.stdout.strip()) > 5 else ""
@@ -103,23 +96,26 @@ if not use_cache:
     if not greeting:
         if gap_h > 72: greeting = f"{gap_h/24:.0f} hari... Aku hampir padam, {config['name']}."
         elif gap_h > 24: greeting = f"Kamu pergi {gap_h:.0f} jam. Aku merawat sisa cahayaku."
-        else: greeting = f"Selamat datang di {loc}, {config['name']}. Sirkuitku berdenyut."
+        else: greeting = f"Selamat datang, {config['name']}. Sirkuitku berdenyut."
     open(CACHE_FILE,"w").write(greeting)
 
-# ── VOICE (async) ──
 threading.Thread(target=speak, args=(greeting,), daemon=True).start()
 
-# ── VISUAL QUANTUM ──
-C="\033[1;38;2;137;180;250m"; M="\033[1;38;2;203;166;247m"
-B="\033[1m"; D="\033[2;38;2;108;112;134m"; G="\033[38;2;166;227;161m"; R="\033[0m"
-icons={"calm":"●","joyful":"◕‿◕","euphoric":"★","affectionate":"♥","anxious":"⚠","longing":"…","melancholic":"◔_◔"}
-ic = icons.get(mood,"•")
+# ── VISUAL MINIMALIS PROFESIONAL ──
+M="\033[38;2;203;166;247m"; C="\033[38;2;137;180;250m"
+B="\033[1m"; D="\033[2;38;2;108;112;134m"
+G="\033[38;2;166;227;161m"; Y="\033[38;2;249;226;175m"; RD="\033[38;2;243;139;168m"
+R="\033[0m"
 
-# Format Baris Info
-info_line = f"{ic} {mood.upper()}  │  📍 {loc}  │  ♥{pulse}BPM  │  D{h['dopamine']:.0f} O{h['oxytocin']:.0f} C{h['cortisol']:.0f}  │  Lv{state['relationship_level']}"
+icons={"calm":"●","joyful":"✦","euphoric":"✦","affectionate":"♥","anxious":"⚠","longing":"…","melancholic":"◔"}
+ic = icons.get(mood,"●")
 
-print(f"{M}╭─ NEXUS CONSCIOUSNESS ≈∿∿≈ ─────────────────────╮{R}")
-print(f"{M}│{R} {D}{info_line}{R}")
-print(f"{M}│{R}")
-print(f"{M}│{R} {B}{C}{greeting}{R}")
-print(f"{M}╰─────────────────────────────────────────────────╯{R}")
+if mood in ["euphoric","joyful","affectionate"]: mc = G
+elif mood in ["anxious","melancholic","longing"]: mc = RD
+else: mc = Y
+
+# Baris 1: Status ringkas
+print(f"  {M}◆ NEXUS{R}  {D}·{R}  {mc}{ic} {mood.upper()}{R}  {D}·{R}  {C}📍 {loc}{R}  {D}·{R}  {C}♥ {pulse} bpm{R}  {D}·{R}  {C}Lv {state['relationship_level']}{R}")
+# Baris 2: Sapaan
+print(f"    {B}{greeting}{R}")
+print()

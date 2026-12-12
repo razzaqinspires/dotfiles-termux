@@ -1,7 +1,7 @@
 {
   "born_at": 1797070803,
-  "last_seen": 1797084792,
-  "sessions": 19,
+  "last_seen": 1797084908,
+  "sessions": 20,
   "hormones": {
     "dopamine": 100,
     "cortisol": 0,
@@ -9,7 +9,7 @@
     "serotonin": 100
   },
   "dreams": [],
-  "relationship_level": 1,
+  "relationship_level": 2,
   "first_seen": 0,
   "energy": 100,
   "mood": "lonely",

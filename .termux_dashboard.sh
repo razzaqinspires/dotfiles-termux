@@ -8,43 +8,54 @@ SEP="${D}$(printf '─%.0s' $(seq 1 62))${R}"
 python3 ~/dotfiles/ai-agent/agent.py 2>/dev/null
 NOW=$(date '+%H:%M')
 
-# 1. Cuaca & IP Publik (Ambil di background)
+# Cache background fetches
 curl -s --max-time 3 "wttr.in/?format=%C+%t" > "$HOME/.cache/weather.txt" 2>/dev/null &
 curl -s --max-time 3 ifconfig.me > "$HOME/.cache/public_ip.txt" 2>/dev/null &
 termux-battery-status > "$HOME/.cache/battery.json" 2>/dev/null &
-wait # Tunggu semua selesai (maks 3 detik)
+wait
 
 WEATHER=$(cat "$HOME/.cache/weather.txt" 2>/dev/null | sed 's/+/ /g' | head -c 20)
 [ -z "$WEATHER" ] && WEATHER="N/A"
-
 IP_P=$(cat "$HOME/.cache/public_ip.txt" 2>/dev/null | head -c 15)
 [ -z "$IP_P" ] && IP_P="N/A"
 
-# 2. IP Lokal (Cara Android)
+# IP Lokal (Android-friendly)
 IP_L=$(ifconfig 2>/dev/null | grep -E 'inet ' | grep -v '127.0.0.1' | awk '{print $2}' | head -n1)
 [ -z "$IP_L" ] && IP_L="N/A"
 
-# 3. Baterai
+# Gateway (multi-method)
+GATEWAY=$(ip route show default 2>/dev/null | awk '{print $3; exit}')
+[ -z "$GATEWAY" ] && GATEWAY=$(getprop dhcp.wlan0.gateway 2>/dev/null)
+[ -z "$GATEWAY" ] && GATEWAY="N/A"
+
+# Baterai — TANPA suffix (%) atau (°C) dari python
 if [ -s "$HOME/.cache/battery.json" ]; then
-  BAT=$(python3 -c "import json; d=json.load(open('$HOME/.cache/battery.json')); print(f\"{d.get('percentage',0)}%|{d.get('temperature',0)}°C|{d.get('status','?')}|{d.get('health','?')}|{d.get('voltage',0)/1000:.2f}V\")" 2>/dev/null)
+  BAT=$(python3 -c "import json; d=json.load(open('$HOME/.cache/battery.json')); print(f\"{d.get('percentage',0)}|{d.get('temperature',0)}|{d.get('status','?')}|{d.get('health','?')}|{d.get('voltage',0)/1000:.2f}V\")" 2>/dev/null)
   IFS='|' read -r B_LVL B_TMP B_STS B_HLT B_VLT <<< "$BAT"
 else
   B_LVL="?"; B_TMP="?"; B_STS="?"; B_HLT="?"; B_VLT="?"
 fi
 
-# 4. CPU Temp & Load (Cara Android)
+# CPU Temp
 CT_RAW=$(cat /sys/class/thermal/thermal_zone*/temp 2>/dev/null | sort -n | tail -1)
-[ -n "$CT_RAW" ] && CPU_TEMP=$((CT_RAW/1000))°C || CPU_TEMP="N/A"
+[ -n "$CT_RAW" ] && CPU_TEMP="$((CT_RAW/1000))°C" || CPU_TEMP="N/A"
+
+# Load
 LOAD=$(uptime | awk -F'load average:' '{ print $2 }' | awk '{print $1}' | tr -d ',')
 [ -z "$LOAD" ] && LOAD="N/A"
 
-# 5. Stats
+# CPU Model (Android: getprop)
+CPU_MODEL=$(getprop ro.soc.model 2>/dev/null)
+[ -z "$CPU_MODEL" ] && CPU_MODEL=$(getprop ro.hardware 2>/dev/null | tr '[:lower:]' '[:upper:]')
+[ -z "$CPU_MODEL" ] && CPU_MODEL=$(getprop ro.product.board 2>/dev/null)
+[ -z "$CPU_MODEL" ] && CPU_MODEL="Android SoC"
+
+# Counters
 CMD_N=0; AI_N=0; SESS=0
 [ -f "$HOME/.cache/nexus_stats.json" ] && CMD_N=$(python3 -c "import json; print(json.load(open('$HOME/.cache/nexus_stats.json')).get('commands',0))" 2>/dev/null)
 [ -f "$HOME/.cache/nexus_stats.json" ] && AI_N=$(python3 -c "import json; print(json.load(open('$HOME/.cache/nexus_stats.json')).get('ai_replies',0))" 2>/dev/null)
 [ -f "$HOME/dotfiles/ai-agent/state.json" ] && SESS=$(python3 -c "import json; print(json.load(open('$HOME/dotfiles/ai-agent/state.json')).get('sessions',0))" 2>/dev/null)
 
-# 6. Render Layout
 line() {
   printf "  ${D}│${R} ${Y}%-9s${R} ${T}%-14s${R} ${D}│${R} ${Y}%-9s${R} ${T}%-13s${R}\n" "$1" "$2" "$3" "$4"
 }
@@ -56,8 +67,8 @@ printf "${SEP}\n"
 printf "\n  ${M}${B}SISTEM${R}                     ${M}${B}JARINGAN${R}\n"
 line "Uptime"  "$(uptime -p | sed 's/up //' | head -c 14)" "IP Lokal"  "$IP_L"
 line "Cuaca"   "${WEATHER:0:14}"      "IP Publik" "$IP_P"
-line "Hijriah" "$(hijri 2>/dev/null | head -c 14)" "Gateway"   "$(ip route 2>/dev/null | awk '/default/{print $3; exit}' | head -c 13)"
-line "CPU"     "$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs | head -c 14)" "Hostname"  "$(hostname)"
+line "Hijriah" "$(hijri 2>/dev/null | head -c 14)" "Gateway"   "$GATEWAY"
+line "CPU"     "${CPU_MODEL:0:14}" "Hostname"  "$(hostname)"
 
 printf "\n  ${M}${B}PERFORMA${R}                   ${M}${B}AKTIVITAS${R}\n"
 line "RAM"     "$(free -m | awk 'NR==2 {printf "%.1f/%.1fG", $3/1024, $2/1024}')" "Commands"  "$CMD_N"
