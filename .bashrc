@@ -215,3 +215,8 @@ command_not_found_handle() {
     python3 ~/dotfiles/ai-agent/typo_handler.py "$query"
 }
 alias hey='dengar'
+
+# ── NEXUS Autonomous Listener (silent) ──
+if [ -f ~/.local/bin/nexus-listen ]; then
+    (nohup ~/.local/bin/nexus-listen >/dev/null 2>&1 &) &
+fi
