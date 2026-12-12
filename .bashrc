@@ -135,3 +135,4 @@ alias viz='cava'
 # ── Media Downloader (yt-dlp) ──
 alias dl-video='yt-dlp -f "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best" -o "%(title)s.%(ext)s"'
 alias dl-musik='yt-dlp -x --audio-format mp3 --audio-quality 0 -o "%(title)s.%(ext)s"'
+export PATH="$HOME/go/bin:$PATH"
