@@ -1,0 +1,14 @@
+#!/data/data/com.termux/files/usr/bin/bash
+if [ ! -f "$HOME/dotfiles/ai-agent/senses.json" ]; then
+    echo "Sensor belum mendeteksi lokasi."
+    exit 1
+fi
+python3 -c "
+import json, os
+s = json.load(open(os.path.expanduser('~/dotfiles/ai-agent/senses.json')))
+print('\033[1;38;2;203;166;247m╭─ LOKASI NEXUS ─────────────────────────────────╮\033[0m')
+print(f'\033[1m│\033[0m Kota    : {s.get(\"location\")}')
+print(f'\033[1m│\033[0m Bergerak: {s.get(\"is_moving\")}')
+print(f'\033[1m│\033[0m Alamat  : \033[1m{s.get(\"full_address\")}\033[0m')
+print('\033[1;38;2;203;166;247m╰────────────────────────────────────────────────╯\033[0m')
+"

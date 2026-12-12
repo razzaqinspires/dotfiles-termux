@@ -176,3 +176,31 @@ pkg() {
     fi
 }
 alias ai-config='nano ~/dotfiles/ai-agent/config.json'
+
+# ══════════════════════════════════════════
+# ── NEXUS Chat Interceptor (Smart) ──
+# ══════════════════════════════════════════
+command_not_found_handle() {
+    local query="$*"
+    local first_word=$(echo "$query" | awk '{print $1}')
+
+    # VALIDASI 1: Jika mengandung karakter shell (|, >, &), biarkan bash error biasa.
+    if [[ "$query" =~ [\|\>\&\<] ]]; then
+        if [ -x "$PREFIX/libexec/termux/command-not-found" ]; then
+            "$PREFIX/libexec/termux/command-not-found" "$1"
+        else
+            echo "bash: $1: command not found"
+        fi
+        return
+    fi
+
+    # VALIDASI 2: Deteksi Typo. Jika kata pertama mirip dengan command yang ada.
+    local typo_check=$(compgen -c | grep -i "^$first_word" | head -n 1)
+    if [ -n "$typo_check" ] && [[ "$first_word" != "$typo_check" ]] && [[ ${#query} -lt 15 ]]; then
+        echo -e "\e[33m[System] Perintah '$first_word' tidak ditemukan. Mungkin maksudmu '$typo_check'?\e[0m"
+        return
+    fi
+
+    # VALIDASI 3: Jika lolos, anggap ini sebagai obrolan dengan AI.
+    python3 ~/dotfiles/ai-agent/chat.py "$query"
+}

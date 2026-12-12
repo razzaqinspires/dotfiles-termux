@@ -1,5 +1,7 @@
 {
   "location": "Medan",
-  "source": "ip",
-  "updated": 1797074113
+  "full_address": "Medan, North Sumatra, Indonesia",
+  "is_moving": false,
+  "previous_city": "",
+  "updated": 1797074582
 }
