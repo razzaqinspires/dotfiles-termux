@@ -3,6 +3,7 @@ PID_FILE="$HOME/.cache/nexus-listen.pid"
 AUDIO="$HOME/.cache/nexus_listen.m4a"
 WAV="$HOME/.cache/nexus_listen.wav"
 LOG="$HOME/.cache/nexus-listen.log"
+HIST_FILE="$HOME/.cache/nexus_history.json"
 
 if [ $# -eq 0 ]; then
     if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
@@ -33,15 +34,27 @@ case "$1" in
             echo "○ NEXUS listener NONAKTIF"
         fi
         ;;
-    log)
-        tail -n 30 "$LOG"
-        ;;
     run)
         echo $$ > "$PID_FILE"
-        echo "[$(date '+%H:%M:%S')] Listener Started (PID $$)" >> "$LOG"
-        trap 'rm -f "$PID_FILE" "$AUDIO" "$WAV"; echo "[$(date '+%H:%M:%S')] Listener Stopped" >> "$LOG"; exit 0' TERM INT
+        echo "[$(date '+%H:%M:%S')] V2 Started (PID $$)" >> "$LOG"
+        trap 'rm -f "$PID_FILE" "$AUDIO" "$WAV"; echo "[$(date '+%H:%M:%S')] Stopped" >> "$LOG"; exit 0' TERM INT
         
+        CONV_MODE=0
+        CONV_TIMER=0
+
         while true; do
+            # 1. Cek Baterai (Hemat Daya)
+            if [ $(( $(date +%s) % 10 )) -eq 0 ]; then
+                BAT_JSON=$(termux-battery-status 2>/dev/null)
+                BAT_LVL=$(echo "$BAT_JSON" | grep -o '"percentage":[0-9]*' | cut -d: -f2)
+                BAT_STS=$(echo "$BAT_JSON" | grep -o '"status":"[^"]*"' | cut -d'"' -f4)
+                if [ -n "$BAT_LVL" ] && [ "$BAT_LVL" -lt 15 ] && [ "$BAT_STS" != "CHARGING" ]; then
+                    echo "[$(date '+%H:%M:%S')] 🔋 Baterai lemah ($BAT_LVL%). Tidur 60 detik." >> "$LOG"
+                    sleep 60
+                    continue
+                fi
+            fi
+
             rm -f "$AUDIO" "$WAV" 2>/dev/null
             termux-microphone-record -f "$AUDIO" -l 5 >/dev/null 2>&1
             sleep 6
@@ -55,28 +68,54 @@ case "$1" in
                         echo "[$(date '+%H:%M:%S')] 🎤 Terdengar: \"$TEXT\"" >> "$LOG"
                         LOWER=$(echo "$TEXT" | tr '[:upper:]' '[:lower:]')
                         
-                        # PERLUAS DETEKSI: Termasuk jarafis, jarfis, javis, dll.
+                        IS_WAKE=0
                         if echo "$LOWER" | grep -qE "(jarafis|jarvis|jarfis|javis|jafis|carvis|nexus)"; then
+                            IS_WAKE=1
+                        fi
+
+                        # Jika mendengar wake word ATAU sedang dalam mode percakapan
+                        if [ "$IS_WAKE" -eq 1 ] || [ "$CONV_MODE" -eq 1 ]; then
                             
-                            # Bersihkan kata sapaan dan nama
-                            QUERY=$(echo "$TEXT" | sed -E 's/([Jj]arafis|[Jj]arvis|[Jj]arfis|[Jj]avis|[Jj]afis|[Cc]arvis|[Nn]exus|[Hh]alo|[Hh]ai|[Hh]ey|[Ii]ya)//g' | xargs)
+                            if [ "$IS_WAKE" -eq 1 ]; then
+                                termux-vibrate -d 100 2>/dev/null
+                                termux-toast -g middle -c cyan "◆ NEXUS Mendengarkan..." 2>/dev/null
+                                QUERY=$(echo "$TEXT" | sed -E 's/([Jj]arafis|[Jj]arvis|[Jj]arfis|[Jj]avis|[Jj]afis|[Cc]arvis|[Nn]exus)//g' | xargs)
+                                CONV_MODE=1
+                                CONV_TIMER=$(date +%s)
+                            else
+                                QUERY="$TEXT"
+                            fi
+
                             [ -z "$QUERY" ] && QUERY="halo"
-                            
                             echo "[$(date '+%H:%M:%S')] 🚀 Memicu NEXUS: \"$QUERY\"" >> "$LOG"
                             
-                            # HAPUS 'head -c 500' agar respons tidak terpotong
                             REPLY=$(python3 ~/dotfiles/ai-agent/chat.py --quiet "$QUERY" 2>/dev/null)
                             
                             if [ -n "$REPLY" ]; then
-                                # Notifikasi dibatasi OS, tapi TTS akan membacakan teks utuh
-                                termux-notification --id nexus-reply --title "◆ NEXUS" --content "$(echo "$REPLY" | head -c 400)..." --priority high --vibrate 200 2>/dev/null
-                                termux-tts-speak -r 1.0 "$REPLY" 2>/dev/null
-                                echo "[$(date '+%H:%M:%S')] ✅ Merespons dengan panjang teks: ${#REPLY} karakter." >> "$LOG"
+                                # Bersihkan reply untuk notifikasi
+                                CLEAN_REPLY=$(echo "$REPLY" | head -c 350 | tr '\n' ' ')
+                                termux-notification --id nexus-reply --title "◆ NEXUS" --content "$CLEAN_REPLY..." --priority high --vibrate 100 2>/dev/null
+                                termux-tts-speak -r 0.95 -p 1.0 "$REPLY" 2>/dev/null
+                                echo "[$(date '+%H:%M:%S')] ✅ Merespons." >> "$LOG"
+                                
+                                # Reset timer percakapan setelah AI menjawab
+                                CONV_TIMER=$(date +%s)
                             fi
                         fi
                     fi
                 fi
             fi
+            
+            # Cek timeout mode percakapan (30 detik tanpa suara)
+            if [ "$CONV_MODE" -eq 1 ]; then
+                NOW=$(date +%s)
+                DIFF=$((NOW - CONV_TIMER))
+                if [ "$DIFF" -gt 30 ]; then
+                    CONV_MODE=0
+                    echo "[$(date '+%H:%M:%S')] 💤 Mode percakapan berakhir." >> "$LOG"
+                fi
+            fi
+            
             sleep 1
         done
         ;;
