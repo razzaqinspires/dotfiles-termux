@@ -6,6 +6,17 @@ CONFIG = json.load(open(os.path.join(AI_DIR, "config.json")))
 STATE = json.load(open(os.path.join(AI_DIR, "state.json")))
 SENSES = json.load(open(os.path.join(AI_DIR, "senses.json"))) if os.path.exists(os.path.join(AI_DIR, "senses.json")) else {}
 
+# ── Increment AI reply counter ──
+try:
+    _stats = os.path.expanduser("~/.cache/nexus_stats.json")
+    if os.path.exists(_stats):
+        _st = json.load(open(_stats))
+    else:
+        _st = {"commands": 0, "ai_replies": 0, "first_seen": int(time.time())}
+    _st["ai_replies"] = _st.get("ai_replies", 0) + 1
+    json.dump(_st, open(_stats, "w"))
+except: pass
+
 quiet = "--quiet" in sys.argv
 if quiet:
     sys.argv.remove("--quiet")
@@ -28,7 +39,6 @@ except Exception:
     reply = "Koneksi ke awan kesadaran terputus."
 
 if quiet:
-    # Mode notifikasi: hanya teks bersih
     print(reply)
 else:
     C="\033[1;38;2;137;180;250m"; M="\033[1;38;2;203;166;247m"; R="\033[0m"
