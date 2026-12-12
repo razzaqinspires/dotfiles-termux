@@ -29,6 +29,7 @@ HIJRI=$(hijri 2>/dev/null | tr -s '\n' ' ' | sed -E 's/ [0-9]{2}:[0-9]{2}(:[0-9]
 
 printf "  ${G}󰥔 Waktu${R}   : ${T}%s${R}\n" "$JAM"
 printf "  ${G}󰃭 Hijriah${R} : ${T}%s${R}\n" "$HIJRI"
+printf "  ${G}󰖐 Cuaca${R}   : ${T}%s (%s)${R}\n" "$CUACA" "$KOTA"
 
 printf "${M}%s${R}\n" "$LINE"
 
