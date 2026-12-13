@@ -3,7 +3,7 @@
 # 🚀 ULTIMATE DOTFILES AUTO-INSTALLER (Termux, Ubuntu, Debian, Linux)
 # =====================================================================
 
-GREEN='\033[0;32m'; BLUE='\033[0;34m'; YELLOW='\033[1;33m'; NC='\033[0m'
+GREEN='\033[0;32m'; BLUE='\033[0;34m'; YELLOW='\033[1;33m'; RED='\033[0;31m'; NC='\033[0m'
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$DOTFILES_DIR" || exit 1
 
@@ -20,27 +20,43 @@ else
     echo -e "${GREEN}[+] Sistem terdeteksi: Linux (Ubuntu/Debian)${NC}"
 fi
 
-# 2. INSTALASI PAKET DASAR
-echo -e "\n${YELLOW}[*] Memperbarui repositori dan menginstal paket dasar...${NC}"
+# 2. INSTALASI PAKET DASAR (Hanya yang belum terinstal)
+echo -e "\n${YELLOW}[*] Memeriksa dan menginstal paket yang belum ada...${NC}"
 
 if [ "$OS" = "termux" ]; then
-    pkg update -y && pkg upgrade -y
-    pkg install root-repo tur-repo -y
-    while read -r pkg_name; do
+    pkg update -y >/dev/null 2>&1
+    pkg install root-repo tur-repo -y >/dev/null 2>&1
+    
+    while read -r raw_pkg; do
+        # SANITASI: Ambil hanya nama paket sebelum garis miring (/) 
+        pkg_name=$(echo "$raw_pkg" | cut -d'/' -f1 | xargs)
+        
+        # Abaikan baris kosong atau karakter sampah
         [ -z "$pkg_name" ] && continue
-        pkg install "$pkg_name" -y
+        [[ "$pkg_name" == "Listing..." || "$pkg_name" == "Done" ]] && continue
+        
+        # Cek apakah paket sudah terinstal
+        if ! dpkg -s "$pkg_name" >/dev/null 2>&1; then
+            echo -e "  ${YELLOW}→ Menginstal:${NC} $pkg_name"
+            pkg install "$pkg_name" -y >/dev/null 2>&1 || echo -e "  ${RED}  ✗ Gagal:${NC} $pkg_name (Lewati)"
+        fi
     done < packages-termux.txt
 else
-    sudo apt update && sudo apt upgrade -y
-    while read -r pkg_name; do
+    sudo apt update >/dev/null 2>&1
+    while read -r raw_pkg; do
+        pkg_name=$(echo "$raw_pkg" | cut -d'/' -f1 | xargs)
         [ -z "$pkg_name" ] && continue
-        sudo apt install "$pkg_name" -y
+        
+        if ! dpkg -s "$pkg_name" >/dev/null 2>&1; then
+            echo -e "  ${YELLOW}→ Menginstal:${NC} $pkg_name"
+            sudo apt install "$pkg_name" -y >/dev/null 2>&1 || echo -e "  ${RED}  ✗ Gagal:${NC} $pkg_name (Lewati)"
+        fi
     done < packages-linux.txt
 fi
 
 # 3. STRUKTUR FOLDER
 echo -e "\n${YELLOW}[*] Menyiapkan struktur folder...${NC}"
-mkdir -p ~/.config ~/.local/bin ~/.termux/themes ~/.local/share/fonts
+mkdir -p ~/.config ~/.local/bin ~/.termux/themes ~/.local/share/fonts ~/.cache
 
 # 4. RESTORASI FILE KONFIGURASI
 echo -e "\n${YELLOW}[*] Menyalin konfigurasi dotfiles...${NC}"
@@ -54,19 +70,26 @@ cp .termux/themes/*.properties ~/.termux/themes/ 2>/dev/null
 cp .termux_dashboard.sh ~/ 2>/dev/null
 cp .ripgreprc ~/ 2>/dev/null
 cp .tmux.conf ~/ 2>/dev/null
-cp .local/bin/* ~/.local/bin/ 2>/dev/null
-chmod +x ~/.local/bin/*
+
+if [ -d ".local/bin" ]; then
+    cp -r .local/bin/* ~/.local/bin/ 2>/dev/null
+fi
+if [ -d "ai-agent" ]; then
+    mkdir -p ~/dotfiles/ai-agent
+    cp -r ai-agent/* ~/dotfiles/ai-agent/ 2>/dev/null
+fi
+chmod +x ~/.local/bin/* 2>/dev/null
 
 # 5. FONT & TAMPILAN
 echo -e "\n${YELLOW}[*] Mengatur font dan tampilan...${NC}"
 if [ "$OS" = "termux" ]; then
     ln -sf $PREFIX/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf ~/.termux/font.ttf 2>/dev/null
-    termux-setup-storage < /dev/null 2>/dev/null
+    termux-setup-storage -y >/dev/null 2>&1
     termux-reload-settings 2>/dev/null
 else
     if [ ! -f ~/.local/share/fonts/JetBrainsMonoNerdFont-Regular.ttf ]; then
         wget -q https://github.com/ryanoasis/nerd-fonts/raw/master/patched-fonts/JetBrainsMono/Ligatures/Regular/JetBrainsMonoNerdFont-Regular.ttf -O ~/.local/share/fonts/JetBrainsMonoNerdFont-Regular.ttf
-        fc-cache -fv
+        fc-cache -fv >/dev/null 2>&1
     fi
 fi
 
@@ -78,10 +101,12 @@ if ! command -v qrcp &> /dev/null; then
 fi
 
 if [ "$OS" = "termux" ] && [ ! -f "$PREFIX/bin/cosmostrix" ]; then
-    curl -fLo /tmp/cosmo.tar.gz https://github.com/oxyzenQ-systems/cosmostrix/releases/download/v100.2.0/cosmostrix-v100.2.0-android-aarch64-native.tar.gz
-    tar -xzf /tmp/cosmo.tar.gz -C /tmp
-    find /tmp -name 'cosmostrix' -type f -exec install -m755 {} "$PREFIX/bin/cosmostrix" \;
-    rm /tmp/cosmo.tar.gz
+    COSMO_DIR="$HOME/.cache/cosmostrix_install"
+    mkdir -p "$COSMO_DIR"
+    curl -sL -o "$COSMO_DIR/cosmo.tar.gz" https://github.com/oxyzenQ-systems/cosmostrix/releases/download/v100.2.0/cosmostrix-v100.2.0-android-aarch64-native.tar.gz
+    tar -xzf "$COSMO_DIR/cosmo.tar.gz" -C "$COSMO_DIR"
+    find "$COSMO_DIR" -name 'cosmostrix' -type f -exec install -m755 {} "$PREFIX/bin/cosmostrix" \;
+    rm -rf "$COSMO_DIR"
 fi
 
 # 7. LAYANAN BACKGROUND (Cron)
@@ -102,7 +127,7 @@ fi
 # 8. NEXUS CONSCIOUSNESS
 echo -e "\n${YELLOW}[*] Menyiapkan NEXUS Consciousness...${NC}"
 mkdir -p ~/dotfiles/ai-agent
-[ -f ~/dotfiles/ai-agent/config.json ] || echo '{"name":"User","style":"Jarvis"}' > ~/dotfiles/ai-agent/config.json
+[ -f ~/dotfiles/ai-agent/config.json ] || echo '{"name":"Razzaq","style":"Jarvis"}' > ~/dotfiles/ai-agent/config.json
 (crontab -l 2>/dev/null | grep -v "senses.py" | grep -v "dream.sh"; echo "0 * * * * python3 $HOME/dotfiles/ai-agent/senses.py >/dev/null 2>&1 && bash $HOME/dotfiles/ai-agent/dream.sh >/dev/null 2>&1") | crontab -
 
 echo -e "\n${GREEN}=====================================================${NC}"
