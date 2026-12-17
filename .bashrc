@@ -222,3 +222,4 @@ fi
 
 # ── NEXUS Counter ──
 PROMPT_COMMAND="~/.local/bin/nexus-count >/dev/null 2>&1;${PROMPT_COMMAND:+ $PROMPT_COMMAND}"
+alias gp="git pull --rebase && git push"
