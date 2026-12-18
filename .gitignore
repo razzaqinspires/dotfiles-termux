@@ -1,0 +1,15 @@
+# Runtime AI state (per-device, jangan di-commit)
+ai-agent/cache.txt
+ai-agent/state.json
+ai-agent/senses.json
+ai-agent/.voice_last
+ai-agent/dreams.txt
+
+# Cache & statistik
+.cache/
+*.log
+
+# Backup & sementara
+*.bak
+*.tmp
+*~
