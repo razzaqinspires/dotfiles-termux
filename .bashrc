@@ -107,21 +107,90 @@ alias dash='~/.termux_dashboard.sh'
 alias ai-config='nano ~/dotfiles/ai-agent/config.json'
 alias reload='source ~/.bashrc && echo "✓ reloaded"'
 
-# ── Auto-tmux HUD ──
+# ── Auto-tmux HUD (unique session per tab) ──
 if [ -z "$TMUX" ] && [ -z "$NEXUS_NO_TMUX" ] && [ -t 1 ] && command -v tmux &>/dev/null; then
-    if ! tmux has-session -t nexus 2>/dev/null; then
-        tmux new-session -d -s nexus 'bash'
-        tmux split-window -vb -t nexus -l 8 'nexus-hud-pane'
-        tmux select-pane -t nexus:0.1
+    NEXUS_SESSION="nexus_$$"
+    if ! tmux has-session -t "$NEXUS_SESSION" 2>/dev/null; then
+        tmux new-session -d -s "$NEXUS_SESSION" 'bash'
+        tmux split-window -vb -t "$NEXUS_SESSION" -l 8 'nexus-hud-wrapper'
+        tmux select-pane -t "$NEXUS_SESSION:0.1"
     fi
-    exec tmux attach -t nexus
+    exec tmux attach -t "$NEXUS_SESSION"
 fi
+
+# WINCH trap: resize HUD saat keyboard/window resize
+if [ -n "$TMUX" ]; then
+    __nexus_winch() {
+        (
+            sleep 0.15
+            sid=$(tmux display-message -p '#{session_name}' 2>/dev/null)
+            case "$sid" in
+                nexus_*) tmux resize-pane -t "${sid}:0.0" -y 8 2>/dev/null ;;
+            esac
+        ) &
+    }
+    trap '__nexus_winch' WINCH
+fi
+
+# Cleanup helper
+nexus-cleanup() {
+    local cur=$(tmux display-message -p '#{session_name}' 2>/dev/null)
+    for s in $(tmux ls -F "#{session_name}" 2>/dev/null | grep '^nexus'); do
+        if [ "$s" != "$cur" ]; then
+            tmux kill-session -t "$s" 2>/dev/null && echo "Killed: $s"
+        fi
+    done
+    echo "Done. Active: $cur"
+}
 
 
 # ── Counter stats ──
-__nexus_count() {
-    if [ -x "$HOME/.local/bin/nexus-count" ]; then
-        "$HOME/.local/bin/nexus-count" >/dev/null 2>&1
+
+__nexus_prompt() { "$HOME/.local/bin/nexus-count" >/dev/null 2>&1; }
+PROMPT_COMMAND="__nexus_prompt"
+
+
+# ── Auto-pager helpers ──
+# Usage: lsa → eza | less (bisa di-scroll, prompt balik)
+alias lsa='eza -la --icons --git | less -R'
+alias dff='df -h | less -R'
+alias freee='free -h | less -R'
+alias gll='git log --oneline --graph --decorate -20 | less -R'
+
+
+# ── Copy/View Output ──
+copy-output() {
+    local n="${1:-}"
+    local lines
+    if [ -z "$n" ] || [ "$n" = "all" ]; then
+        lines=$(tmux capture-pane -p -S - -t nexus:0.1 2>/dev/null)
+    else
+        lines=$(tmux capture-pane -p -S -"$n" -t nexus:0.1 2>/dev/null)
     fi
+    if [ -z "$lines" ]; then
+        echo "✗ Tidak ada output untuk dicopy"
+        return 1
+    fi
+    printf '%s' "$lines" | termux-clipboard-set 2>/dev/null
+    local count=$(echo "$lines" | wc -l)
+    termux-toast "✓ Copied $count lines" 2>/dev/null
+    echo "✓ Copied $count lines ke clipboard"
 }
-PROMPT_COMMAND="__nexus_count"
+
+show-output() {
+    local n="${1:-300}"
+    tmux capture-pane -p -S -"$n" -t nexus:0.1 2>/dev/null | less -R
+}
+
+save-output() {
+    local n="${1:-500}"
+    local f="$HOME/.cache/output_$(date +%Y%m%d_%H%M%S).txt"
+    tmux capture-pane -p -S -"$n" -t nexus:0.1 2>/dev/null > "$f"
+    local count=$(wc -l < "$f")
+    echo "✓ Saved $count lines ke $f"
+    echo "  View: bat $f"
+}
+
+alias copy='copy-output'
+alias show='show-output'
+alias save='save-output'
