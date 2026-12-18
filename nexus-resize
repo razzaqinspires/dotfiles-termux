@@ -1,0 +1,30 @@
+#!/data/data/com.termux/files/usr/bin/bash
+sleep 0.15
+
+SESS=$(tmux display -p '#{client_session}' 2>/dev/null)
+[ -z "$SESS" ] && SESS=$(tmux list-sessions -F '#{session_name}' 2>/dev/null | grep '^nexus' | head -1)
+[ -z "$SESS" ] && exit 0
+
+# 1. Resize HUD tetap 8
+tmux resize-pane -t "$SESS:0.0" -y 8 2>/dev/null
+
+# 2. Ambil dimensi pane & cursor
+NEW_H=$(tmux display -p -t "$SESS:0.1" '#{pane_height}' 2>/dev/null)
+CUR_Y=$(tmux display -p -t "$SESS:0.1" '#{cursor_y}' 2>/dev/null)
+TTY=$(tmux display -p -t "$SESS:0.1" '#{pane_tty}' 2>/dev/null)
+
+if [ -n "$NEW_H" ] && [ -n "$CUR_Y" ] && [ -n "$TTY" ] && [ -w "$TTY" ]; then
+    GAP=$((NEW_H - CUR_Y - 1))
+    if [ "$GAP" -gt 3 ]; then
+        # 3. PUSH visible content ke tmux history (scrollback)
+        # Tulis newline ke tty — bukan ke bash stdin
+        # Ini scroll layar tanpa bash tahu → content masuk history
+        N=$((NEW_H + 5))
+        yes '' | head -n "$N" > "$TTY" 2>/dev/null
+        sleep 0.15
+
+        # 4. C-l → prompt pindah ke atas pane, gap hilang
+        # Content sudah aman di history → swipe up bisa lihat
+        tmux send-keys -t "$SESS:0.1" C-l 2>/dev/null
+    fi
+fi
