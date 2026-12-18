@@ -6,7 +6,6 @@ export LC_ALL=C.UTF-8
 eval "$(starship init bash)"
 
 # ── Dashboard saat sesi baru ──
-bash ~/.termux_dashboard.sh
 
 # ── Alias eza ──
 alias ls='eza --icons --group-directories-first'
@@ -80,8 +79,7 @@ alias pingg='ping -c 4 google.com'
 # ══════════════════════════════════════════
 # ── Reload config tanpa restart ──
 # ══════════════════════════════════════════
-alias reload='source ~/.bashrc && echo "✓ .bashrc reloaded"'
-alias dash='bash ~/.termux_dashboard.sh'
+alias reload="NEXUS_NO_ANIM=1 source ~/.bashrc && echo \"✓ .bashrc reloaded\""
 
 # ══════════════════════════════════════════
 # ── grep berwarna Catppuccin Mocha ──
@@ -114,7 +112,6 @@ export FZF_ALT_C_OPTS="--preview 'eza --tree --level=1 --icons --color=always {}
 alias matrix='cosmostrix'
 export PATH="$HOME/.local/bin:$PATH"
 # test sync Fri Dec 11 11:11:25 WIB 2026
-trap "~/.local/bin/sync-dots >/dev/null 2>&1 &" EXIT
 # auto test Fri Dec 11 11:11:56 WIB 2026
 # Tes otomatis: Fri Dec 11 11:15:11 WIB 2026
 
@@ -220,6 +217,59 @@ if [ -f ~/.local/bin/nexus-listen ]; then
     (nohup ~/.local/bin/nexus-listen >/dev/null 2>&1 &) &
 fi
 
-# ── NEXUS Counter ──
-PROMPT_COMMAND="~/.local/bin/nexus-count >/dev/null 2>&1;${PROMPT_COMMAND:+ $PROMPT_COMMAND}"
-alias gp="git pull --rebase && git push"
+
+# ── NEXUS HUD ──
+__nexus_count() { ~/.local/bin/nexus-count >/dev/null 2>&1; }
+__nexus_hud_reset() {
+    printf '\0337\033[9;999r\0338'
+}
+PROMPT_COMMAND="__nexus_count; __nexus_hud_reset"
+
+# Override clear → re-init HUD
+alias clear='nexus-hud init'
+
+# Trap EXIT: sync + stop HUD daemon
+__nexus_on_exit() {
+    ~/.local/bin/sync-dots >/dev/null 2>&1 &
+    nexus-hud stop >/dev/null 2>&1
+}
+trap __nexus_on_exit EXIT
+
+# Jangan jalankan dashboard di setiap source (hanya shell baru)
+fi
+
+# ── NEXUS HUD (single init per shell) ──
+if [ -t 1 ] && [ -z "$__NEXUS_HUD_LOADED" ]; then
+    __NEXUS_HUD_LOADED=1
+    ~/.local/bin/nexus-hud init
+fi
+
+__nexus_count() { ~/.local/bin/nexus-count >/dev/null 2>&1; }
+__nexus_hud_reset() { printf '\0337\033[9;999r\0338'; }
+PROMPT_COMMAND="__nexus_count; __nexus_hud_reset"
+
+alias clear='nexus-hud init'
+
+__nexus_on_exit() {
+    ~/.local/bin/sync-dots >/dev/null 2>&1 &
+    nexus-hud stop >/dev/null 2>&1
+}
+trap __nexus_on_exit EXIT
+
+# ── NEXUS HUD (single init per shell) ──
+if [ -t 1 ] && [ -z "$__NEXUS_HUD_LOADED" ]; then
+    __NEXUS_HUD_LOADED=1
+    ~/.local/bin/nexus-hud init
+fi
+
+__nexus_count() { ~/.local/bin/nexus-count >/dev/null 2>&1; }
+__nexus_hud_reset() { printf '\0337\033[9;999r\0338'; }
+PROMPT_COMMAND="__nexus_count; __nexus_hud_reset"
+
+alias clear='nexus-hud init'
+
+__nexus_on_exit() {
+    ~/.local/bin/sync-dots >/dev/null 2>&1 &
+    nexus-hud stop >/dev/null 2>&1
+}
+trap __nexus_on_exit EXIT
