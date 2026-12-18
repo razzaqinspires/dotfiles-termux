@@ -1,21 +1,18 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# ═══════════════════════════════════════════════════════════════════
-# NEXUS dotfiles .bashrc — clean, repaired, production
-# ═══════════════════════════════════════════════════════════════════
+# ══════════════════════════════════════════════════════════════════
+# NEXUS dotfiles .bashrc — clean rebuild
+# ══════════════════════════════════════════════════════════════════
 
-# ── Locale ──
 export LANG=C.UTF-8
 export LC_ALL=C.UTF-8
-
-# ── PATH ──
 export PATH="$HOME/.local/bin:$HOME/go/bin:$HOME/.cargo/bin:$PATH"
 
-# ── Starship prompt ──
+# ── Starship ──
 if command -v starship &>/dev/null; then
     eval "$(starship init bash)"
 fi
 
-# ── eza (ls) ──
+# ── eza ──
 export EZA_ICON_SPACING=2
 export EZA_COLORS="ur=38;2;166;227;161:uw=38;2;249;226;175:ux=38;2;166;227;161:ue=38;2;166;227;161:gr=38;2;166;227;161:gw=38;2;249;226;175:gx=38;2;166;227;161:tr=38;2;166;227;161:tw=38;2;249;226;175:tx=38;2;166;227;161:sn=38;2;249;226;175:sb=38;2;203;166;247:uu=38;2;108;112;134:un=38;2;249;226;175:da=38;2;205;214;244:in=38;2;137;180;250:lp=38;2;166;227;161:cc=38;2;243;139;168:ex=38;2;166;227;161:fi=38;2;205;214;244:di=38;2;137;180;250:ln=38;2;148;226;213:pi=38;2;249;226;175:so=38;2;243;139;168:bd=38;2;249;226;175:cd=38;2;249;226;175:or=38;2;243;139;168:mi=38;2;148;226;213:no=38;2;108;112;134"
 
@@ -25,7 +22,7 @@ alias la='eza -la --icons --group-directories-first --git'
 alias lt='eza --tree --level=2 --icons'
 alias lta='eza --tree --level=2 --icons -a'
 
-# ── bat (cat) ──
+# ── bat ──
 export BAT_THEME="Catppuccin Mocha"
 export BAT_STYLE="numbers,changes,header,grid"
 export BAT_PAGER="less -R"
@@ -43,7 +40,9 @@ alias fgrep='fgrep --color=auto'
 export RIPGREP_CONFIG_PATH=~/.ripgreprc
 
 # ── fzf ──
-[ -f "$PREFIX/share/fzf/key-bindings.bash" ] && source "$PREFIX/share/fzf/key-bindings.bash"
+if [ -f "$PREFIX/share/fzf/key-bindings.bash" ]; then
+    source "$PREFIX/share/fzf/key-bindings.bash"
+fi
 export FZF_DEFAULT_OPTS="--color=fg:#CDD6F4,bg:#1E1E2E,hl:#F38BA8 --color=fg+:#CDD6F4,bg+:#313244,hl+:#F38BA8 --color=info:#CBA6F7,prompt:#CBA6F7,pointer:#F5E0DC --color=marker:#B4BEFE,spinner:#F5E0DC,header:#F38BA8"
 export FZF_CTRL_T_OPTS="--preview 'bat --color=always --line-range :50 {} 2>/dev/null || cat {}'"
 export FZF_ALT_C_OPTS="--preview 'eza --tree --level=1 --icons --color=always {}'"
@@ -56,14 +55,14 @@ fi
 # ── btop ──
 export BTOP_THEME="catppuccin_mocha"
 
-# ── Navigation aliases ──
+# ── Navigasi ──
 alias ..='cd ..'
 alias ...='cd ../..'
 alias ....='cd ../../..'
 alias .....='cd ../../../..'
 alias -- -='cd -'
 
-# ── Git aliases ──
+# ── Git ──
 alias gs='git status -sb'
 alias ga='git add'
 alias gaa='git add -A'
@@ -81,7 +80,7 @@ alias gst='git stash'
 alias gstp='git stash pop'
 alias grm='git rm'
 
-# ── System aliases ──
+# ── Sistem ──
 alias df='df -h'
 alias du='du -sh'
 alias free='free -h'
@@ -106,60 +105,24 @@ alias matrix='cosmostrix'
 alias serve='python -m http.server 8080'
 alias dash='~/.termux_dashboard.sh'
 alias ai-config='nano ~/dotfiles/ai-agent/config.json'
-alias reload='source ~/.bashrc && echo "✓ .bashrc reloaded"'
+alias reload='source ~/.bashrc && echo "✓ reloaded"'
 
-# ── HUD (single init per shell) ──
-if [ -t 1 ] && [ -z "$__NEXUS_HUD_LOADED" ]; then
-    __NEXUS_HUD_LOADED=1
-    if [ -x "$HOME/.local/bin/nexus-hud" ]; then
-        "$HOME/.local/bin/nexus-hud" init
+# ── Auto-tmux HUD ──
+if [ -z "$TMUX" ] && [ -z "$NEXUS_NO_TMUX" ] && [ -t 1 ] && command -v tmux &>/dev/null; then
+    if ! tmux has-session -t nexus 2>/dev/null; then
+        tmux new-session -d -s nexus 'bash'
+        tmux split-window -vb -t nexus -l 8 'nexus-hud-pane'
+        tmux select-pane -t nexus:0.0
+        tmux set-option -t nexus remain-on-exit on 2>/dev/null
     fi
+    exec tmux attach -t nexus
 fi
 
+
+# ── Counter stats ──
 __nexus_count() {
     if [ -x "$HOME/.local/bin/nexus-count" ]; then
         "$HOME/.local/bin/nexus-count" >/dev/null 2>&1
     fi
 }
-
-__nexus_hud_reset() {
-    printf '\0337\033[9;999r\0338'
-}
-
-PROMPT_COMMAND="__nexus_count; __nexus_hud_reset"
-
-alias clear='nexus-hud init'
-
-__nexus_on_exit() {
-    if [ -x "$HOME/.local/bin/sync-dots" ]; then
-        "$HOME/.local/bin/sync-dots" >/dev/null 2>&1 &
-    fi
-    if [ -x "$HOME/.local/bin/nexus-hud" ]; then
-        "$HOME/.local/bin/nexus-hud" stop >/dev/null 2>&1
-    fi
-}
-trap __nexus_on_exit EXIT
-
-# ── Package tracker (auto-track pkg install) ──
-if [ -d "/data/data/com.termux" ]; then
-    pkg() {
-        command pkg "$@"
-        local status=$?
-        if [ $status -eq 0 ] && [ "$1" = "install" ] && [[ $- == *i* ]]; then
-            shift
-            for p in "$@"; do
-                if [[ ! "$p" =~ ^- ]]; then
-                    local list_file="$HOME/dotfiles/packages-termux.txt"
-                    if [ -f "$list_file" ] && ! grep -qx "$p" "$list_file"; then
-                        echo -e "\n\e[36m[Gatekeeper] '$p' terinstal.\e[0m"
-                        read -p "Terminal Utama? (y/N): " confirm
-                        if [[ "$confirm" =~ ^[Yy]$ ]]; then
-                            echo "$p" >> "$list_file"
-                            echo -e "\e[32m✓ '$p' ditambahkan.\e[0m"
-                        fi
-                    fi
-                fi
-            done
-        fi
-    }
-fi
+PROMPT_COMMAND="__nexus_count"
