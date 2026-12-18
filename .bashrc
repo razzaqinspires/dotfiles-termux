@@ -112,8 +112,7 @@ if [ -z "$TMUX" ] && [ -z "$NEXUS_NO_TMUX" ] && [ -t 1 ] && command -v tmux &>/d
     if ! tmux has-session -t nexus 2>/dev/null; then
         tmux new-session -d -s nexus 'bash'
         tmux split-window -vb -t nexus -l 8 'nexus-hud-pane'
-        tmux select-pane -t nexus:0.0
-        tmux set-option -t nexus remain-on-exit on 2>/dev/null
+        tmux select-pane -t nexus:0.1
     fi
     exec tmux attach -t nexus
 fi
