@@ -1,10 +1,10 @@
 {
   "born_at": 1797070803,
-  "last_seen": 1797562108,
-  "sessions": 36,
+  "last_seen": 1797562355,
+  "sessions": 37,
   "hormones": {
     "dopamine": 100,
-    "cortisol": 80.045,
+    "cortisol": 70.14791666666667,
     "oxytocin": 100,
     "serotonin": 100
   },
