@@ -11,5 +11,7 @@ ai-agent/dreams.txt
 
 # Backup & sementara
 *.bak
+*.bak_*
+*.broken_*
 *.tmp
 *~

@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # ══════════════════════════════════════════════════════════════════
-# NEXUS dotfiles .bashrc — clean rebuild
+# NEXUS dotfiles .bashrc — clean rebuild (no WINCH trap)
 # ══════════════════════════════════════════════════════════════════
 
 export LANG=C.UTF-8
@@ -52,7 +52,6 @@ if command -v zoxide &>/dev/null; then
     eval "$(zoxide init bash --cmd z)"
 fi
 
-# ── btop ──
 export BTOP_THEME="catppuccin_mocha"
 
 # ── Navigasi ──
@@ -103,7 +102,6 @@ alias tm='tmux attach || tmux'
 alias viz='cava'
 alias matrix='cosmostrix'
 alias serve='python -m http.server 8080'
-alias dash='~/.termux_dashboard.sh'
 alias ai-config='nano ~/dotfiles/ai-agent/config.json'
 alias reload='source ~/.bashrc && echo "✓ reloaded"'
 
@@ -118,21 +116,7 @@ if [ -z "$TMUX" ] && [ -z "$NEXUS_NO_TMUX" ] && [ -t 1 ] && command -v tmux &>/d
     exec tmux attach -t "$NEXUS_SESSION"
 fi
 
-# WINCH trap: resize HUD saat keyboard/window resize
-if [ -n "$TMUX" ]; then
-    __nexus_winch() {
-        (
-            sleep 0.15
-            sid=$(tmux display-message -p '#{session_name}' 2>/dev/null)
-            case "$sid" in
-                nexus_*) tmux resize-pane -t "${sid}:0.0" -y 8 2>/dev/null ;;
-            esac
-        ) &
-    }
-    trap '__nexus_winch' WINCH
-fi
-
-# Cleanup helper
+# ── Cleanup session ──
 nexus-cleanup() {
     local cur=$(tmux display-message -p '#{session_name}' 2>/dev/null)
     for s in $(tmux ls -F "#{session_name}" 2>/dev/null | grep '^nexus'); do
@@ -143,54 +127,31 @@ nexus-cleanup() {
     echo "Done. Active: $cur"
 }
 
-
-# ── Counter stats ──
-
-__nexus_prompt() { "$HOME/.local/bin/nexus-count" >/dev/null 2>&1; }
-PROMPT_COMMAND="__nexus_prompt"
-
-
-# ── Auto-pager helpers ──
-# Usage: lsa → eza | less (bisa di-scroll, prompt balik)
-alias lsa='eza -la --icons --git | less -R'
-alias dff='df -h | less -R'
-alias freee='free -h | less -R'
-alias gll='git log --oneline --graph --decorate -20 | less -R'
-
-
-# ── Copy/View Output ──
-copy-output() {
-    local n="${1:-}"
-    local lines
-    if [ -z "$n" ] || [ "$n" = "all" ]; then
-        lines=$(tmux capture-pane -p -S - -t nexus:0.1 2>/dev/null)
-    else
-        lines=$(tmux capture-pane -p -S -"$n" -t nexus:0.1 2>/dev/null)
-    fi
-    if [ -z "$lines" ]; then
-        echo "✗ Tidak ada output untuk dicopy"
+# ── Manual sync (kalau gap muncul) ──
+nexus-sync() {
+    local sess=$(tmux display -p '#{client_session}' 2>/dev/null)
+    if [ -z "$sess" ]; then
+        echo "Not in tmux"
         return 1
     fi
-    printf '%s' "$lines" | termux-clipboard-set 2>/dev/null
-    local count=$(echo "$lines" | wc -l)
-    termux-toast "✓ Copied $count lines" 2>/dev/null
-    echo "✓ Copied $count lines ke clipboard"
+    tmux resize-pane -t "$sess:0.0" -y 8 2>/dev/null
+    tmux send-keys -t "$sess:0.1" C-l 2>/dev/null
+    echo "✓ Screen synced"
 }
 
-show-output() {
-    local n="${1:-300}"
-    tmux capture-pane -p -S -"$n" -t nexus:0.1 2>/dev/null | less -R
+# ── Counter stats ──
+__nexus_prompt() {
+    if [ -x "$HOME/.local/bin/nexus-count" ]; then
+        "$HOME/.local/bin/nexus-count" >/dev/null 2>&1
+    fi
 }
+PROMPT_COMMAND="__nexus_prompt"
 
-save-output() {
-    local n="${1:-500}"
-    local f="$HOME/.cache/output_$(date +%Y%m%d_%H%M%S).txt"
-    tmux capture-pane -p -S -"$n" -t nexus:0.1 2>/dev/null > "$f"
-    local count=$(wc -l < "$f")
-    echo "✓ Saved $count lines ke $f"
-    echo "  View: bat $f"
+# Status proyek
+nexus-status() {
+    echo "═ NEXUS PROJECT STATUS ═"
+    echo "Sessions: $(tmux ls 2>/dev/null | wc -l)"
+    echo "Last commit: $(cd ~/dotfiles && git log -1 --format='%h %s' 2>/dev/null)"
+    echo "HUD pane: $(tmux list-panes -a -F '#{session_name}:#{pane_index} #{pane_height}x' 2>/dev/null | grep ':0 ' | head -3)"
+    echo "Git status: $(cd ~/dotfiles && [ -z "$(git status --porcelain)" ] && echo 'clean' || echo 'uncommitted')"
 }
-
-alias copy='copy-output'
-alias show='show-output'
-alias save='save-output'
